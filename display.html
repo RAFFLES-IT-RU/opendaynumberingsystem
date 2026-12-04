@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Now Serving</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: Arial, sans-serif; background: #111; color: white; text-align: center; margin: 0; padding: 40px 20px; }
+    h1 { font-size: 26px; color: #aaa; margin-bottom: 30px; letter-spacing: 3px; }
+
+    #history { display: flex; justify-content: center; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+
+    .entry { background: #1b1b1b; border-radius: 14px; padding: 20px 26px; min-width: 160px; }
+    .entry.latest { border: 3px solid #4caf50; }
+    .entry .num { font-weight: bold; color: #4caf50; }
+    .entry.latest .num { font-size: 120px; }
+    .entry:not(.latest) .num { font-size: 70px; color: #6fae72; }
+    .entry .counter { font-size: 20px; color: #ddd; margin-top: 6px; }
+    .entry .name { font-size: 15px; color: #999; margin-top: 2px; }
+
+    #empty { color: #888; font-size: 24px; margin-top: 40px; }
+
+    #enable-sound-btn {
+      position: fixed; top: 16px; right: 16px; padding: 10px 18px; font-size: 14px;
+      background: #333; color: #fff; border: 1px solid #555; border-radius: 20px; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <button id="enable-sound-btn" onclick="enableSound()">🔈 Enable Voice Announcements</button>
+
+  <h1>NOW SERVING</h1>
+  <div id="history"></div>
+  <div id="empty" style="display:none;">Waiting for the first number to be called...</div>
+
+  <script src="api.js"></script>
+  <script>
+    var soundEnabled = false;
+    var lastAnnouncedKey = null;
+    var DIGIT_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+
+    function numberToDigitWords(numStr) {
+      return String(numStr).split('').map(function(ch) {
+        var d = parseInt(ch, 10);
+        return isNaN(d) ? ch : DIGIT_WORDS[d];
+      }).join(', ');
+    }
+
+    function enableSound() {
+      // Browsers require a user gesture before speech will play automatically later.
+      // This dummy utterance "unlocks" audio for the rest of the session.
+      if ('speechSynthesis' in window) {
+        var unlock = new SpeechSynthesisUtterance(' ');
+        window.speechSynthesis.speak(unlock);
+      }
+      soundEnabled = true;
+      document.getElementById('enable-sound-btn').style.display = 'none';
+    }
+
+    function announce(entry) {
+      if (!soundEnabled || !('speechSynthesis' in window)) return;
+      var spokenDigits = numberToDigitWords(entry.number); // e.g. "zero, zero, zero, eight"
+      var text = spokenDigits + (entry.counter ? ', counter ' + entry.counter : '') + '.';
+      var utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.95;
+      window.speechSynthesis.cancel(); // don't stack up announcements
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function refresh() {
+      callApi('getCalledHistory')
+        .then(render)
+        .catch(function(err) { console.log('Refresh failed: ' + err.message); });
+    }
+
+    function render(history) {
+      var container = document.getElementById('history');
+      container.innerHTML = '';
+
+      if (!history || history.length === 0) {
+        document.getElementById('empty').style.display = 'block';
+        return;
+      }
+      document.getElementById('empty').style.display = 'none';
+
+      history.forEach(function(entry, i) {
+        var div = document.createElement('div');
+        div.className = 'entry' + (i === 0 ? ' latest' : '');
+        var counterLabel = entry.counter ? 'Counter ' + entry.counter : '';
+        div.innerHTML =
+          '<div class="num">' + entry.number + '</div>' +
+          '<div class="counter">' + counterLabel + '</div>' +
+          '<div class="name">' + escapeHtml(entry.name || '') + '</div>';
+        container.appendChild(div);
+      });
+
+      var latest = history[0];
+      var key = latest.number + '|' + latest.counter + '|' + latest.time;
+      if (key !== lastAnnouncedKey) {
+        lastAnnouncedKey = key;
+        announce(latest);
+      }
+    }
+
+    function escapeHtml(str) {
+      var div = document.createElement('div');
+      div.innerText = str;
+      return div.innerHTML;
+    }
+
+    refresh();
+    setInterval(refresh, 4000);
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Staff Login</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 420px; margin: 30px auto; padding: 0 16px; }
+    h2 { text-align: center; }
+
+    #pin-box { text-align: center; margin-top: 40px; }
+    #pin-box input, #pin-box select { font-size: 20px; text-align: center; padding: 10px; width: 200px; border: 1px solid #ccc; border-radius: 6px; margin-bottom: 12px; display: block; margin-left: auto; margin-right: auto; }
+    #pin-box input { letter-spacing: 4px; }
+    #pin-box button { display: block; margin: 16px auto 0; padding: 10px 24px; font-size: 16px; background: #1a73e8; color: white; border: none; border-radius: 6px; cursor: pointer; }
+    #pin-error { color: #d32f2f; margin-top: 10px; min-height: 20px; }
+
+    #app { display: none; }
+    #counter-label { text-align: center; color: #666; margin-bottom: 20px; }
+
+    #current-box { background: #f1f8f1; border: 2px solid #4caf50; border-radius: 10px; text-align: center; padding: 16px; margin-bottom: 20px; }
+    #current-box .label { color: #555; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+    #current-num { font-size: 48px; font-weight: bold; color: #2e7d32; }
+    #current-name { font-size: 18px; color: #333; }
+
+    #call-next-btn { display: block; width: 100%; padding: 18px; font-size: 22px; background: #1a73e8; color: white; border: none; border-radius: 8px; cursor: pointer; margin-bottom: 12px; }
+    #call-next-btn:disabled { background: #999; }
+
+    #logout-btn { display: block; width: 100%; padding: 10px; font-size: 14px; background: white; color: #888; border: 1px solid #ccc; border-radius: 8px; cursor: pointer; margin-bottom: 20px; }
+    #logout-btn:hover { background: #f5f5f5; }
+
+    #my-call-box { display: none; background: #fff8e1; border: 2px solid #f9a825; border-radius: 10px; text-align: center; padding: 16px; margin-bottom: 20px; }
+    #my-call-box .label { color: #8a6d00; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+    #my-call-num { font-size: 36px; font-weight: bold; color: #8a6d00; }
+    #my-call-name { font-size: 16px; color: #444; margin-bottom: 14px; }
+
+    #my-call-details { text-align: left; background: white; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
+    .detail-row { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid #f0e6c8; font-size: 14px; }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-row .dt { color: #8a6d00; flex-shrink: 0; }
+    .detail-row .dv { color: #222; text-align: right; word-break: break-word; }
+
+    #repeat-btn { display: block; width: 100%; padding: 12px; font-size: 16px; background: #1a73e8; color: white; border: none; border-radius: 8px; cursor: pointer; margin-bottom: 12px; }
+    #repeat-btn:disabled { background: #999; }
+
+    .action-buttons { display: flex; gap: 10px; }
+    .action-buttons button { flex: 1; padding: 12px 8px; font-size: 15px; border: none; border-radius: 8px; cursor: pointer; color: white; }
+    .action-buttons button:disabled { background: #ccc; cursor: default; }
+    #done-btn { background: #2e7d32; }
+    #requeue-btn { background: #c62828; }
+
+    #status-msg { text-align: center; color: #888; font-size: 13px; margin-top: 4px; min-height: 16px; }
+
+    .modal-overlay {
+      display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.45); align-items: center; justify-content: center;
+      z-index: 1000; padding: 20px;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-card {
+      background: white; border-radius: 12px; padding: 20px; width: 100%; max-width: 360px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25); box-sizing: border-box;
+    }
+    .modal-card h3 { margin: 0 0 6px; font-size: 17px; text-align: center; }
+    .modal-sub { margin: 0 0 12px; font-size: 13px; color: #666; text-align: center; }
+    #remark-input {
+      width: 100%; padding: 10px; font-size: 14px; border: 1px solid #ccc; border-radius: 8px;
+      resize: vertical; font-family: inherit; box-sizing: border-box;
+    }
+    .modal-buttons { display: flex; gap: 10px; margin-top: 14px; }
+    .modal-buttons button { flex: 1; padding: 11px; font-size: 14px; border: none; border-radius: 8px; cursor: pointer; }
+    #remark-cancel-btn { background: #eee; color: #333; }
+    #remark-save-btn { background: #2e7d32; color: white; }
+  </style>
+</head>
+<body>
+  <div id="pin-box">
+    <h2>Staff Login</h2>
+    <select id="counterSelect">
+      <option value="1">Counter 1</option>
+      <option value="2">Counter 2</option>
+      <option value="3">Counter 3</option>
+      <option value="4">Counter 4</option>
+      <option value="5">Counter 5</option>
+    </select>
+    <input type="password" id="pinInput" inputmode="numeric" placeholder="PIN" maxlength="10">
+    <button onclick="login()">Enter</button>
+    <div id="pin-error"></div>
+  </div>
+
+  <div id="app">
+    <h2>Queue Control</h2>
+    <div id="counter-label"></div>
+
+    <div id="current-box">
+      <div class="label">Now Serving (all counters)</div>
+      <div id="current-num">-</div>
+      <div id="current-name"></div>
+      <div id="current-counter" style="color:#2e7d32; font-size:14px; margin-top:4px;"></div>
+    </div>
+
+    <button id="call-next-btn" onclick="callNext()">Call Next Number</button>
+    <button id="logout-btn" onclick="logout()">Logout / Free this Counter</button>
+
+    <div id="my-call-box">
+      <div class="label">Your Last Call — did they show up?</div>
+      <div id="my-call-num"></div>
+      <div id="my-call-name"></div>
+
+      <div id="my-call-details">
+        <div class="detail-row"><span class="dt">Nationality</span><span class="dv" id="d-nationality"></span></div>
+        <div class="detail-row"><span class="dt">Contact Number</span><span class="dv" id="d-contact"></span></div>
+        <div class="detail-row"><span class="dt">Email</span><span class="dv" id="d-email"></span></div>
+        <div class="detail-row"><span class="dt">School Name</span><span class="dv" id="d-school"></span></div>
+        <div class="detail-row"><span class="dt">Qualification</span><span class="dv" id="d-qualification"></span></div>
+        <div class="detail-row"><span class="dt">Consultant</span><span class="dv" id="d-consultant"></span></div>
+        <div class="detail-row"><span class="dt">Purpose</span><span class="dv" id="d-purpose"></span></div>
+      </div>
+
+      <button id="repeat-btn" onclick="repeatCall()">🔁 Repeat Call (Announce Again)</button>
+      <div class="action-buttons">
+        <button id="done-btn" onclick="openRemarkModal()">✓ Attended / Done</button>
+        <button id="requeue-btn" onclick="requeue()">✗ No Show — Requeue</button>
+      </div>
+    </div>
+
+    <div id="status-msg"></div>
+  </div>
+
+  <div id="remark-modal-overlay" class="modal-overlay">
+    <div class="modal-card">
+      <h3>Add a Remark (optional)</h3>
+      <p class="modal-sub">Marking <span id="remark-modal-number"></span> as attended / done.</p>
+      <textarea id="remark-input" rows="4" placeholder="e.g. Interested in Degree programme, follow up next week..."></textarea>
+      <div class="modal-buttons">
+        <button id="remark-cancel-btn" onclick="closeRemarkModal()">Cancel</button>
+        <button id="remark-save-btn" onclick="submitRemark()">Save &amp; Mark Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="api.js"></script>
+  <script>
+    var pin = null;
+    var counter = null;
+    var sessionId = null;
+    var refreshTimer = null;
+    var busy = false;
+    var myCallRow = null;
+
+    function login() {
+      var enteredPin = document.getElementById('pinInput').value.trim();
+      var selectedCounter = document.getElementById('counterSelect').value;
+      if (!enteredPin) return;
+      document.getElementById('pin-error').innerText = '';
+      callApi('staffLogin', { pin: enteredPin, counter: selectedCounter })
+        .then(function(data) {
+          pin = enteredPin;
+          counter = selectedCounter;
+          sessionId = data.sessionId;
+          document.getElementById('counter-label').innerText = 'You are logged in as Counter ' + counter;
+          document.getElementById('pin-box').style.display = 'none';
+          document.getElementById('app').style.display = 'block';
+          renderCurrent(data);
+          refreshTimer = setInterval(poll, 5000);
+        })
+        .catch(function(err) {
+          document.getElementById('pin-error').innerText = err.message;
+        });
+    }
+
+    function poll() {
+      if (busy) return; // don't stomp on an in-flight call
+      callApi('staffGetCurrent', { pin: pin, counter: counter, sessionId: sessionId })
+        .then(renderCurrent)
+        .catch(function(err) {
+          // Network blip (wifi drop etc.) -- just try again on the next poll
+          // instead of kicking the staff out.
+          if (err.message.indexOf('Failed to fetch') !== -1) return;
+          resetToLogin();
+          document.getElementById('pin-error').innerText = err.message;
+        });
+    }
+
+    function logout() {
+      if (refreshTimer) clearInterval(refreshTimer);
+      callApi('staffLogout', { pin: pin, counter: counter, sessionId: sessionId })
+        .then(function() { resetToLogin(); })
+        .catch(function() { resetToLogin(); });
+    }
+
+    function resetToLogin() {
+      if (refreshTimer) clearInterval(refreshTimer);
+      refreshTimer = null;
+      pin = null;
+      counter = null;
+      sessionId = null;
+      myCallRow = null;
+      document.getElementById('pinInput').value = '';
+      document.getElementById('my-call-box').style.display = 'none';
+      document.getElementById('app').style.display = 'none';
+      document.getElementById('pin-box').style.display = 'block';
+    }
+
+    function callNext() {
+      setBusy(true);
+      setStatus('Calling next number...');
+      var previousRow = myCallRow; // if unresolved, the server will auto-requeue it
+      callApi('staffCallNext', { pin: pin, counter: counter, previousRow: previousRow })
+        .then(function(result) {
+          setBusy(false);
+          renderCurrent({ number: result.number, name: result.name, counter: result.counter });
+          myCallRow = result.row;
+          document.getElementById('my-call-num').innerText = result.number;
+          document.getElementById('my-call-name').innerText = result.name;
+          renderCallDetails(result);
+          document.getElementById('my-call-box').style.display = 'block';
+          setActionButtons(true);
+          var msg = 'Called ' + result.number + ' at Counter ' + result.counter;
+          if (result.autoRequeued) {
+            msg = result.autoRequeuedNumber + ' was left unresolved, so it was auto-requeued as no-show. ' + msg;
+          }
+          setStatus(msg);
+        })
+        .catch(function(err) {
+          setBusy(false);
+          setStatus(err.message);
+        });
+    }
+
+    function openRemarkModal() {
+      if (!myCallRow) return;
+      document.getElementById('remark-modal-number').innerText = document.getElementById('my-call-num').innerText;
+      document.getElementById('remark-input').value = '';
+      document.getElementById('remark-modal-overlay').classList.add('show');
+    }
+
+    function closeRemarkModal() {
+      document.getElementById('remark-modal-overlay').classList.remove('show');
+    }
+
+    function submitRemark() {
+      var remark = document.getElementById('remark-input').value.trim();
+      closeRemarkModal();
+      markDone(remark);
+    }
+
+    function markDone(remark) {
+      if (!myCallRow) return;
+      setActionButtons(false);
+      setStatus('Marking as done...');
+      callApi('staffMarkDone', { pin: pin, row: myCallRow, remark: remark })
+        .then(function(result) {
+          setStatus(result.number + ' marked as done.' + (remark ? ' Remark saved.' : ''));
+          myCallRow = null;
+          document.getElementById('my-call-box').style.display = 'none';
+        })
+        .catch(function(err) {
+          setActionButtons(true);
+          setStatus(err.message);
+        });
+    }
+
+    function repeatCall() {
+      if (!myCallRow) return;
+      document.getElementById('repeat-btn').disabled = true;
+      setStatus('Repeating call...');
+      callApi('staffRepeatCall', { pin: pin, row: myCallRow })
+        .then(function(result) {
+          document.getElementById('repeat-btn').disabled = false;
+          setStatus('Repeated call for ' + result.number + ' at Counter ' + result.counter);
+        })
+        .catch(function(err) {
+          document.getElementById('repeat-btn').disabled = false;
+          setStatus(err.message);
+        });
+    }
+
+    function requeue() {
+      if (!myCallRow) return;
+      setActionButtons(false);
+      setStatus('Sending back to the queue...');
+      callApi('staffRequeue', { pin: pin, row: myCallRow })
+        .then(function(result) {
+          setStatus(result.number + ' sent back to the end of the queue.');
+          myCallRow = null;
+          document.getElementById('my-call-box').style.display = 'none';
+        })
+        .catch(function(err) {
+          setActionButtons(true);
+          setStatus(err.message);
+        });
+    }
+
+    function setBusy(state) {
+      busy = state;
+      document.getElementById('call-next-btn').disabled = state;
+    }
+
+    function setActionButtons(enabled) {
+      document.getElementById('done-btn').disabled = !enabled;
+      document.getElementById('requeue-btn').disabled = !enabled;
+      document.getElementById('repeat-btn').disabled = !enabled;
+    }
+
+    function setStatus(msg) {
+      document.getElementById('status-msg').innerText = msg || '';
+    }
+
+    function renderCurrent(data) {
+      document.getElementById('current-num').innerText = data.number;
+      document.getElementById('current-name').innerText = data.name;
+      document.getElementById('current-counter').innerText = data.counter ? 'Counter ' + data.counter : '';
+    }
+
+    function renderCallDetails(data) {
+      document.getElementById('d-nationality').innerText = data.nationality || '-';
+      document.getElementById('d-contact').innerText = data.contactNumber || '-';
+      document.getElementById('d-email').innerText = data.email || '-';
+      document.getElementById('d-school').innerText = data.schoolName || '-';
+      document.getElementById('d-qualification').innerText = data.qualification || '-';
+      document.getElementById('d-consultant').innerText = data.consultant || '-';
+      document.getElementById('d-purpose').innerText = data.purpose || '-';
+    }
+  </script>
+</body>
+</html>
+

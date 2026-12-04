@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Register</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 460px; margin: 40px auto; text-align: center; padding: 0 16px; }
+    h2 { margin-bottom: 20px; }
+    label { display: block; text-align: left; font-size: 13px; color: #444; margin: 10px 0 4px; }
+    label .req { color: #d32f2f; }
+    input, select, textarea {
+      width: 100%; padding: 10px; margin: 0 0 4px; box-sizing: border-box;
+      font-size: 16px; border: 1px solid #ccc; border-radius: 6px; background: white;
+    }
+    button { padding: 12px 24px; font-size: 16px; background: #1a73e8; color: white; border: none; border-radius: 6px; cursor: pointer; margin-top: 16px; }
+    button:disabled { background: #999; }
+    #result { font-size: 56px; font-weight: bold; margin-top: 20px; color: #1a73e8; }
+    #result-box { display: none; }
+    #error-msg { color: #d32f2f; font-size: 13px; text-align: left; min-height: 16px; margin-top: 4px; }
+
+    #dashboard-box { margin-top: 32px; border-top: 1px solid #e5e5e5; padding-top: 20px; }
+    #dashboard-box h3 { font-size: 13px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 14px; }
+    #dashboard-history { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .dash-entry { background: #f5f7fa; border-radius: 10px; padding: 10px 16px; min-width: 90px; }
+    .dash-entry.latest { border: 2px solid #4caf50; }
+    .dash-entry .dnum { font-weight: bold; color: #2e7d32; }
+    .dash-entry.latest .dnum { font-size: 34px; }
+    .dash-entry:not(.latest) .dnum { font-size: 22px; color: #6fae72; }
+    .dash-entry .dcounter { font-size: 12px; color: #888; margin-top: 2px; }
+    .dash-entry .dname { font-size: 11px; color: #aaa; }
+    #dashboard-empty { color: #999; font-size: 13px; }
+
+    #keep-open-notice {
+      background: #fff8e1; border: 1.5px solid #f9a825; border-radius: 8px;
+      color: #8a6d00; font-size: 13px; line-height: 1.5; text-align: left;
+      padding: 12px 14px; margin-top: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div id="form-box">
+    <h2>Register</h2>
+
+    <label for="fullName">Student's Full Name <span class="req">*</span></label>
+    <input type="text" id="fullName">
+
+    <label for="nationality">Nationality <span class="req">*</span></label>
+    <input type="text" id="nationality">
+
+    <label for="contactNumber">Contact Number <span class="req">*</span></label>
+    <input type="tel" id="contactNumber">
+
+    <label for="email">Email <span class="req">*</span></label>
+    <input type="email" id="email">
+
+    <label for="schoolName">School Name</label>
+    <input type="text" id="schoolName">
+
+    <label for="qualification">Qualification <span class="req">*</span></label>
+    <select id="qualification">
+      <option value="">-- Select --</option>
+      <option value="SPM">SPM</option>
+      <option value="STPM">STPM</option>
+      <option value="Diploma">Diploma</option>
+      <option value="Degree">Degree</option>
+      <option value="Foundation">Foundation</option>
+      <option value="Others">Others</option>
+    </select>
+
+    <label for="consultant">Consultant's Name</label>
+    <select id="consultant">
+      <option value="">-- Select --</option>
+      <option value="Ms Carol">Ms Carol</option>
+      <option value="Ms Erni">Ms Erni</option>
+      <option value="Ms Omitra">Ms Omitra</option>
+      <option value="Ms Dalila">Ms Dalila</option>
+      <option value="Others">Others</option>
+    </select>
+
+    <label for="purpose">Purpose</label>
+    <select id="purpose">
+      <option value="">-- Select --</option>
+      <option value="1 to 1 Consultation">1 to 1 Consultation</option>
+      <option value="Meet With Lecturer">Meet With Lecturer</option>
+      <option value="Campus Tour">Campus Tour</option>
+      <option value="Registration for the programme">Registration for the programme</option>
+      <option value="Career and Personality Test">Career and Personality Test</option>
+    </select>
+
+    <div id="error-msg"></div>
+    <button id="submitBtn" onclick="submitForm()">Get My Number</button>
+  </div>
+
+  <div id="result-box">
+    <p>Your queue number is</p>
+    <div id="result"></div>
+    <p>Please wait until your number is called.</p>
+
+    <div id="keep-open-notice">
+      ⚠️ Please do not close or refresh this browser tab. Keep it open — you can monitor your queue number live right here on this page.
+    </div>
+
+    <div id="dashboard-box">
+      <h3>Now Serving</h3>
+      <div id="dashboard-history"></div>
+      <div id="dashboard-empty" style="display:none;">No numbers called yet.</div>
+    </div>
+  </div>
+
+  <script src="api.js"></script>
+  <script>
+    function submitForm() {
+      var fullName = document.getElementById('fullName').value.trim();
+      var nationality = document.getElementById('nationality').value.trim();
+      var contactNumber = document.getElementById('contactNumber').value.trim();
+      var email = document.getElementById('email').value.trim();
+      var schoolName = document.getElementById('schoolName').value.trim();
+      var qualification = document.getElementById('qualification').value;
+      var consultant = document.getElementById('consultant').value;
+      var purpose = document.getElementById('purpose').value;
+
+      var errorBox = document.getElementById('error-msg');
+      errorBox.innerText = '';
+
+      if (!fullName || !nationality || !contactNumber || !email || !qualification) {
+        errorBox.innerText = 'Please fill in all required fields marked with *.';
+        return;
+      }
+      var emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailPattern.test(email)) {
+        errorBox.innerText = 'Please enter a valid email address.';
+        return;
+      }
+
+      document.getElementById('submitBtn').disabled = true;
+      callApi('registerCustomer', {
+        fullName: fullName, nationality: nationality, contactNumber: contactNumber,
+        email: email, schoolName: schoolName, qualification: qualification,
+        consultant: consultant, purpose: purpose
+      })
+        .then(function(number) {
+          document.getElementById('form-box').style.display = 'none';
+          document.getElementById('result-box').style.display = 'block';
+          document.getElementById('result').innerText = number;
+          refreshDashboard();
+          setInterval(refreshDashboard, 4000);
+        })
+        .catch(function(err) {
+          errorBox.innerText = 'Error: ' + err.message;
+          document.getElementById('submitBtn').disabled = false;
+        });
+    }
+
+    function refreshDashboard() {
+      callApi('getCalledHistory')
+        .then(renderDashboard)
+        .catch(function(err) { console.log('Refresh failed: ' + err.message); });
+    }
+
+    function renderDashboard(history) {
+      var container = document.getElementById('dashboard-history');
+      container.innerHTML = '';
+
+      if (!history || history.length === 0) {
+        document.getElementById('dashboard-empty').style.display = 'block';
+        return;
+      }
+      document.getElementById('dashboard-empty').style.display = 'none';
+
+      history.forEach(function(entry, i) {
+        var div = document.createElement('div');
+        div.className = 'dash-entry' + (i === 0 ? ' latest' : '');
+        var counterLabel = entry.counter ? 'Counter ' + entry.counter : '';
+        div.innerHTML =
+          '<div class="dnum">' + entry.number + '</div>' +
+          '<div class="dcounter">' + counterLabel + '</div>' +
+          '<div class="dname">' + escapeHtml(entry.name || '') + '</div>';
+        container.appendChild(div);
+      });
+    }
+
+    function escapeHtml(str) {
+      var div = document.createElement('div');
+      div.innerText = str;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>
+
