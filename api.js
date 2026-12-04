@@ -2,7 +2,7 @@
 // api.js — sambungan antara GitHub Pages dan Google Apps Script
 // =====================================================================
 // TUKAR URL NI kepada URL Web App Apps Script sir (yang hujung dia /exec)
-const API_URL = 'PASTE_APPS_SCRIPT_WEB_APP_URL_HERE';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwRteC1UqB2Em8UvuMm5DGBbUOp_NFnymudIbv1L9c5aPswHIG__sqnuD0sx3XF7oReAg/exec';
 
 // Panggil function kat Apps Script. Return Promise.
 // Guna Content-Type text/plain supaya browser tak buat CORS preflight
